@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from datetime import timedelta
 from empleados.models import Empleado
+from recurrence.fields import RecurrenceField
 
 # Obtenemos el modelo de usuario personalizado que has definido
 User = get_user_model()
@@ -49,6 +50,9 @@ class Evento(models.Model):
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
 
+    # Campo para la recurrencia del evento
+    recurrencia = RecurrenceField(blank=True, null=True)
+    
     # Campo que guarda el usuario que creó este evento
     creador = models.ForeignKey(
         User,

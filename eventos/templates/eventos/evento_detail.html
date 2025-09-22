@@ -47,6 +47,11 @@
               <dt class="col-sm-3 text-truncate">Hora:</dt>
               <dd class="col-sm-9">{{ evento.hora_inicio|time:"H:i" }} - {{ evento.hora_fin|time:"H:i" }}</dd>
 
+              <!-- Recurrencia -->
+              <dt class="col-sm-3 text-truncate">Recurrencia:</dt>
+              <dd class="col-sm-9">{{ recurrencia_legible }}</dd>
+
+
               <!-- Descripción -->
               <dt class="col-sm-3 text-truncate">Descripción:</dt>
               <dd class="col-sm-9">{{ evento.descripcion|safe }}</dd>

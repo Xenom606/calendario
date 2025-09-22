@@ -23,18 +23,19 @@ from messenger.urls import messenger_patterns
 from profiles.urls import profiles_patterns
 from eventos.urls import eventos_patterns 
 from django.views.generic import RedirectView  
+from django.views.i18n import JavaScriptCatalog
 
 urlpatterns = [
     path("", include("core.urls")),
     path('ckeditor5/', include('django_ckeditor_5.urls')),
     path("empleados/", include(empleados_patterns)),
     path("admin/", admin.site.urls),
-    # Paths de Auth
     path("accounts/", include("django.contrib.auth.urls")),
     path("accounts/", include("registration.urls")),
     path('profiles/', include(profiles_patterns)),
     path('messenger/', include(messenger_patterns)),
     path('eventos/', include(eventos_patterns)),
+    path('jsi18n/', JavaScriptCatalog.as_view(), name='javascript-catalog'),
     path('favicon.ico', RedirectView.as_view(url='/static/core/img/favicon.ico')),
 ]
 

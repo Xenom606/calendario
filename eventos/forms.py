@@ -2,6 +2,7 @@ from django import forms
 from .models import Evento, Empleado, Lugar, Modulo
 from django_ckeditor_5.widgets import CKEditor5Widget
 from django.core.exceptions import MultipleObjectsReturned, ObjectDoesNotExist
+from recurrence.forms import RecurrenceField
 
 class EventoForm(forms.ModelForm):
     """
@@ -40,10 +41,15 @@ class EventoForm(forms.ModelForm):
         )
     )
 
+    recurrencia = RecurrenceField(
+    required=False,
+    label="Repetición del evento"
+)
+
 
     class Meta:
         model = Evento
-        fields = ['titulo', 'descripcion', 'fecha', 'hora_inicio', 'hora_fin']
+        fields = ['titulo', 'descripcion', 'fecha', 'hora_inicio', 'hora_fin', 'recurrencia']
         
         widgets = {
             'titulo': forms.TextInput(attrs={'class': 'form-control'}),

@@ -10,6 +10,9 @@ from django.http import JsonResponse
 from django.views import View
 from django.contrib.auth.mixins import AccessMixin
 from django.db.models import Q
+from recurrence import Recurrence
+from datetime import datetime, timedelta, date, time
+from django.utils.dateparse import parse_datetime
 
 # Create your views here.
 
@@ -79,11 +82,52 @@ class EventoListView(ListView):
         context['modulo_query'] = self.request.GET.get('modulo', '')
         return context
 
+
 class EventoDetailView(DetailView):
-    """
-    Vista para mostrar los detalles de un solo evento.
-    """
     model = Evento
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        evento = self.object
+
+        if evento.recurrencia and evento.recurrencia.rrules:
+            frases = []
+            for regla in evento.recurrencia.rrules:
+                freq_map = {
+                    3: "Diariamente",
+                    4: "Semanalmente",
+                    5: "Mensualmente",
+                    6: "Anualmente",
+                }
+                freq_text = freq_map.get(regla.freq, "Repetición personalizada")
+
+                dias = []
+                for d in getattr(regla, 'byday', []):
+                    if d is None:
+                        continue
+                    if hasattr(d, 'weekday'):
+                        day_map = {
+                            0: "lunes", 1: "martes", 2: "miércoles",
+                            3: "jueves", 4: "viernes", 5: "sábado", 6: "domingo"
+                        }
+                        dias.append(day_map.get(d.weekday, "día inválido"))
+                    elif isinstance(d, str):
+                        day_map = {
+                            'MO': "lunes", 'TU': "martes", 'WE': "miércoles",
+                            'TH': "jueves", 'FR': "viernes", 'SA': "sábado", 'SU': "domingo"
+                        }
+                        dias.append(day_map.get(d, "día inválido"))
+
+                if dias:
+                    frases.append(f"{freq_text} los {', '.join(dias)}")
+                else:
+                    frases.append(freq_text)
+
+            context['recurrencia_legible'] = " / ".join(frases)
+        else:
+            context['recurrencia_legible'] = "Evento único"
+
+        return context
 
     
 class EventoCreate(LoginRequiredMixin, CreateView):
@@ -117,18 +161,39 @@ class EventoDelete(OwnerOrSuperuserRequiredMixin, DeleteView):
 class EventoApiView(View):
     def get(self, request, *args, **kwargs):
         eventos = Evento.objects.all()
-        
         eventos_formateados = []
+
+        inicio = parse_datetime(request.GET.get('start'))
+        fin = parse_datetime(request.GET.get('end'))
+
+        if not inicio or not fin:
+            return JsonResponse([], safe=False)
+
+        # Convertimos a naive (sin zona horaria)
+        inicio = inicio.replace(tzinfo=None)
+        fin = fin.replace(tzinfo=None)
+
         for evento in eventos:
-            eventos_formateados.append({
-                'title': evento.titulo,
-                # Usamos .isoformat() para formatear las fechas y horas correctamente
-                'start': f"{evento.fecha.isoformat()}T{evento.hora_inicio.isoformat()}",
-                'end': f"{evento.fecha.isoformat()}T{evento.hora_fin.isoformat()}",
-                'url': reverse('eventos:evento_detail', args=[evento.pk])
-            })
-        
+            if evento.recurrencia:
+                fechas_recurrentes = evento.recurrencia.between(inicio, fin)
+                for fecha in fechas_recurrentes:
+                    eventos_formateados.append({
+                        'title': evento.titulo,
+                        'start': f"{fecha.strftime('%Y-%m-%dT')}{evento.hora_inicio.strftime('%H:%M:%S')}",
+                        'end': f"{fecha.strftime('%Y-%m-%dT')}{evento.hora_fin.strftime('%H:%M:%S')}",
+                        'url': reverse('eventos:evento_detail', args=[evento.pk])
+                    })
+            else:
+                if inicio.date() <= evento.fecha <= fin.date():
+                    eventos_formateados.append({
+                        'title': evento.titulo,
+                        'start': f"{evento.fecha.isoformat()}T{evento.hora_inicio.strftime('%H:%M:%S')}",
+                        'end': f"{evento.fecha.isoformat()}T{evento.hora_fin.strftime('%H:%M:%S')}",
+                        'url': reverse('eventos:evento_detail', args=[evento.pk])
+                    })
+
         return JsonResponse(eventos_formateados, safe=False)
+
 
 # Vista para el calendario (renderiza la plantilla)
 class CalendarioView(TemplateView):

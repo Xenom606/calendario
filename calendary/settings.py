@@ -25,9 +25,9 @@ load_dotenv(dotenv_path=BASE_DIR / ".env")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 
-DEBUG = False
+DEBUG = True
 
-ALLOWED_HOSTS = ["may1985.pythonanywhere.com"]
+ALLOWED_HOSTS = []
 
 
 # Application definition
@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "messenger",
     "eventos",
     "django_ckeditor_5",
+    "recurrence",
     "empleados.apps.EmpleadosConfig",
 ]
 
@@ -141,7 +142,12 @@ CKEDITOR_5_CONFIGS = {
             'insertTable','|',
             "insertImage", "|",
             "sourceEditing"
-        ]}}
+        ],
+        "image": {
+            "toolbar": ["imageTextAlternative", "imageStyle:full", "imageStyle:side"]
+            },
+        }
+    }
 
 # Media files (for user-uploaded content)
 MEDIA_URL = "media/"
